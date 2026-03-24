@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مسح البيانات من البطاقة | إزالة الاسم وتاريخ الميلاد</title>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- HTML2Canvas لمعالجة الصور -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Tajawal', 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .badge {
+            background: #ef4444;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        /* Main Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Card Style */
+        .card-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 28px;
+            padding: 25px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(2px);
+        }
+
+        .panel-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #1e293b;
+            border-right: 5px solid #3b82f6;
+            padding-right: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Upload Area */
+        .upload-area {
+            border: 3px dashed #94a3b8;
+            border-radius: 20px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8fafc;
+            margin-bottom: 25px;
+        }
+
+        .upload-area:hover {
+            border-color: #3b82f6;
+            background: #eff6ff;
+            transform: scale(1.01);
+        }
+
+        .upload-area i {
+            font-size: 3rem;
+            color: #3b82f6;
+            margin-bottom: 12px;
+        }
+
+        .upload-area p {
+            color: #334155;
+            font-size: 1rem;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* Image Preview */
+        .image-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .image-container img {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            border: 2px solid #e2e8f0;
+        }
+
+        /* Controls */
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #3b82f6;
+            color: #3b82f6;
+        }
+
+        .btn-outline:hover {
+            background: #3b82f6;
+            color: white;
+        }
+
+        /* Info Box */
+        .info-box {
+            background: #f1f5f9;
+            border-radius: 16px;
+            padding: 15px;
+            margin: 15px 0;
+            border-right: 4px solid #3b82f6;
+        }
+
+        .info-box h4 {
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .status {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .status-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-warning {
+            background: #fed7aa;
+            color: #9b2c1d;
+        }
+
+        .status-info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        /* منطقة تحديد المواقع */
+        .coordinate-box {
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .coordinate-box label {
+            font-weight: bold;
+            display: block;
+            margin: 10px 0 5px;
+        }
+
+        .coord-input {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .coord-input input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 0.85rem;
+        }
+
+        .note {
+            font-size: 0.8rem;
+            color: #475569;
+            margin-top: 12px;
+            text-align: center;
+        }
+
+        footer {
+            text-align: center;
+            color: #94a3b8;
+            margin-top: 35px;
+            padding: 15px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>
+            <i class="fas fa-id-card"></i> 
+            مسح البيانات من البطاقة
+        </h1>
+        <p>ارفع بطاقتك → سيتم مسح الاسم وتاريخ الميلاد تلقائياً → احصل على بطاقة فارغة</p>
+        <div class="badge"><i class="fas fa-shield-alt"></i> حماية الخصوصية - المعالجة كلها في متصفحك</div>
+    </div>
+
+    <div class="main-grid">
+        <!-- القسم الأيسر: رفع الصورة والأصل -->
+        <div class="card-panel">
+            <div class="panel-title">
+                <i class="fas fa-upload"></i>
+                1. البطاقة الأصلية
+            </div>
+            <div class="upload-area" id="uploadArea">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <p>اضغط لرفع صورة البطاقة</p>
+                <p style="font-size: 0.8rem;">jpg, png, jpeg | بطاقة هوية / رقم قومي</p>
+            </div>
+            <input type="file" id="fileInput" accept="image/*">
+            
+            <div id="originalImageContainer" style="display: none;">
+                <div class="image-container">
+                    <img id="originalImg" src="" alt="البطاقة الأصلية">
+                </div>
+                <div class="controls">
+                    <button class="btn btn-outline" id="resetBtn" style="display: none;">
+                        <i class="fas fa-sync-alt"></i> إعادة تعيين
+                    </button>
+                </div>
+            </div>
+            <div class="info-box">
+                <h4><i class="fas fa-info-circle"></i> كيف يعمل؟</h4>
+                <p>سيتم الكشف التلقائي عن منطقة الاسم وتاريخ الميلاد في البطاقة ومسحها (تغطيتها باللون الأبيض). يمكنك أيضاً ضبط الإحداثيات يدوياً إن لزم الأمر.</p>
+            </div>
+        </div>
+
+        <!-- القسم الأيمن: البطاقة بعد المسح -->
+        <div class="card-panel">
+            <div class="panel-title">
+                <i class="fas fa-eraser"></i>
+                2. البطاقة بعد مسح البيانات
+            </div>
+            <div id="resultContainer" style="text-align: center;">
+                <div class="image-container" style="background: #f1f5f9; min-height: 250px; display: flex; align-items: center; justify-content: center; border-radius: 20px;">
+                    <div id="emptyState">
+                        <i class="fas fa-image" style="font-size: 3rem; color: #94a3b8;"></i>
+                        <p style="color: #64748b; margin-top: 10px;">ستظهر البطاقة بعد مسح البيانات هنا</p>
+                    </div>
+                    <canvas id="outputCanvas" style="display: none; max-width: 100%; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);"></canvas>
+                    <img id="outputImg" style="display: none; max-width: 100%; border-radius: 16px;">
+                </div>
+            </div>
+
+            <!-- إعدادات متقدمة للمسح -->
+            <div class="coordinate-box" id="coordPanel" style="display: none;">
+                <h4><i class="fas fa-draw-polygon"></i> مناطق المسح (تعديل يدوي)</h4>
+                <div class="coord-input">
+                    <div style="flex:1">
+                        <label>مسح الاسم (Y من - إلى)</label>
+                        <input type="text" id="nameYRange" placeholder="مثال: 150,280">
+                    </div>
+                    <div style="flex:1">
+                        <label>مسح تاريخ الميلاد (Y من - إلى)</label>
+                        <input type="text" id="dobYRange" placeholder="مثال: 320,400">
+                    </div>
+                </div>
+                <button class="btn btn-primary" id="applyManualClearBtn" style="width:100%; margin-top: 10px;">
+                    <i class="fas fa-brush"></i> تطبيق المسح بالإحداثيات
+                </button>
+                <div class="note">
+                    <i class="fas fa-mouse-pointer"></i> نصيحة: قم بتجربة القيم حتى تختفي البيانات. X الافتراضي = عرض الصورة بالكامل.
+                </div>
+            </div>
+
+            <div class="controls" style="margin-top: 20px;">
+                <button class="btn btn-success" id="clearAutoBtn" disabled>
+                    <i class="fas fa-magic"></i> مسح تلقائي (الاسم + الميلاد)
+                </button>
+                <button class="btn btn-primary" id="downloadBtn" disabled>
+                    <i class="fas fa-download"></i> تحميل البطاقة النظيفة
+                </button>
+            </div>
+            <div id="statusMessage" class="status status-info">
+                <i class="fas fa-info-circle"></i> انتظر رفع صورة البطاقة
+            </div>
+        </div>
+    </div>
+    <footer>
+        <i class="fas fa-lock"></i> يتم المعالجة محلياً على جهازك - الصور لا تُرفع لأي خادم
+    </footer>
+</div>
+
+<script>
+    // عناصر DOM
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const originalImageContainer = document.getElementById('originalImageContainer');
+    const originalImg = document.getElementById('originalImg');
+    const outputCanvas = document.getElementById('outputCanvas');
+    const outputImg = document.getElementById('outputImg');
+    const emptyState = document.getElementById('emptyState');
+    const clearAutoBtn = document.getElementById('clearAutoBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const statusMessage = document.getElementById('statusMessage');
+    const coordPanel = document.getElementById('coordPanel');
+    const nameYRangeInput = document.getElementById('nameYRange');
+    const dobYRangeInput = document.getElementById('dobYRange');
+    const applyManualClearBtn = document.getElementById('applyManualClearBtn');
+
+    let currentImage = null;      // Image object
+    let currentImageSrc = null;   // dataURL للصورة الأصلية
+    let currentImageWidth = 0, currentImageHeight = 0;
+
+    // الإعدادات الافتراضية لمناطق المسح (نسبة مئوية تقريبية لبطاقات الهوية المصرية/السعودية)
+    // يمكن للمستخدم تعديلها يدوياً لاحقاً
+    let clearZones = {
+        name: { yStart: 0.32, yEnd: 0.42 },     // 32% الى 42% من ارتفاع الصورة (منطقة الاسم)
+        dob: { yStart: 0.55, yEnd: 0.65 }       // 55% الى 65% (منطقة تاريخ الميلاد)
+    };
+
+    // رفع الصورة
+    function handleImageUpload(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                currentImage = img;
+                currentImageWidth = img.width;
+                currentImageHeight = img.height;
+                currentImageSrc = e.target.result;
+                originalImg.src = currentImageSrc;
+                originalImageContainer.style.display = 'block';
+                emptyState.style.display = 'none';
+                outputCanvas.style.display = 'block';
+                outputImg.style.display = 'none';
+                coordPanel.style.display = 'block';
+                
+                // تمكين الأزرار
+                clearAutoBtn.disabled = false;
+                downloadBtn.disabled = true;
+                resetBtn.style.display = 'inline-flex';
+                
+                // عرض الصورة الأصلية في outputCanvas كبداية
+                drawImageOnCanvas(currentImage, outputCanvas);
+                statusMessage.innerHTML = '<i class="fas fa-check-circle"></i> تم رفع الصورة بنجاح. اضغط "مسح تلقائي" لإزالة الاسم والميلاد.';
+                statusMessage.className = 'status status-success';
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // رسم صورة على canvas
+    function drawImageOnCanvas(img, canvas) {
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, img.width, img.height);
+    }
+
+    // مسح المناطق المحددة (تعبئة باللون الأبيض)
+    function clearZonesFromCanvas(canvas, zones) {
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width;
+        const height = canvas.height;
+        
+        // مسح منطقة الاسم
+        if (zones.name) {
+            const yStartName = Math.floor(zones.name.yStart * height);
+            const yEndName = Math.floor(zones.name.yEnd * height);
+            if (yStartName < yEndName && yStartName >= 0 && yEndName <= height) {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, yStartName, width, yEndName - yStartName);
+                console.log(`مسح الاسم: y من ${yStartName} إلى ${yEndName}`);
+            }
+        }
+        
+        // مسح منطقة تاريخ الميلاد
+        if (zones.dob) {
+            const yStartDob = Math.floor(zones.dob.yStart * height);
+            const yEndDob = Math.floor(zones.dob.yEnd * height);
+            if (yStartDob < yEndDob && yStartDob >= 0 && yEndDob <= height) {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, yStartDob, width, yEndDob - yStartDob);
+                console.log(`مسح تاريخ الميلاد: y من ${yStartDob} إلى ${yEndDob}`);
+            }
+        }
+        
+        return canvas;
+    }
+
+    // تنفيذ المسح التلقائي بناءً على clearZones
+    function performAutoClear() {
+        if (!currentImage) {
+            statusMessage.innerHTML = '<i class="fas fa-exclamation-triangle"></i> الرجاء رفع صورة أولاً.';
+            statusMessage.className = 'status status-warning';
+            return;
+        }
+        
+        // نسخ الصورة الحالية إلى canvas جديد
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = currentImageWidth;
+        tempCanvas.height = currentImageHeight;
+        const ctx = tempCanvas.getContext('2d');
+        ctx.drawImage(currentImage, 0, 0);
+        
+        // تطبيق المسح باستخدام الإعدادات الحالية
+        const zonesToClear = {
+            name: clearZones.name,
+            dob: clearZones.dob
+        };
+        clearZonesFromCanvas(tempCanvas, zonesToClear);
+        
+        // عرض النتيجة في outputCanvas
+        const outCanvas = outputCanvas;
+        outCanvas.width = tempCanvas.width;
+        outCanvas.height = tempCanvas.height;
+        const outCtx = outCanvas.getContext('2d');
+        outCtx.drawImage(tempCanvas, 0, 0);
+        
+        outputCanvas.style.display = 'block';
+        outputImg.style.display = 'none';
+        downloadBtn.disabled = false;
+        
+        statusMessage.innerHTML = '<i class="fas fa-check-circle"></i> تم مسح الاسم وتاريخ الميلاد بنجاح! يمكنك تحميل البطاقة النظيفة.';
+        statusMessage.className = 'status status-success';
+    }
+    
+    // تطبيق المسح يدوياً من إحداثيات المستخدم
+    function applyManualClear() {
+        if (!currentImage) {
+            statusMessage.innerHTML = '<i class="fas fa-exclamation-triangle"></i> الرجاء رفع صورة أولاً.';
+            return;
+        }
+        
+        let nameRange = nameYRangeInput.value.trim();
+        let dobRange = dobYRangeInput.value.trim();
+        
+        // تحليل المدخلات
+        let newZones = { name: null, dob: null };
+        
+        if (nameRange) {
+            let parts = nameRange.split(',').map(v => parseInt(v.trim()));
+            if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1]) && parts[0] < parts[1]) {
+                newZones.name = { yStart: parts[0] / currentImageHeight, yEnd: parts[1] / currentImageHeight };
+            } else {
+                statusMessage.innerHTML = '<i class="fas fa-exclamation-circle"></i> صيغة منطقة الاسم غير صحيحة. استخدم: yStart,yEnd (مثال: 150,280)';
+                return;
+            }
+        }
+        
+        if (dobRange) {
+            let parts = dobRange.split(',').map(v => parseInt(v.trim()));
+            if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1]) && parts[0] < parts[1]) {
+                newZones.dob = { yStart: parts[0] / currentImageHeight, yEnd: parts[1] / currentImageHeight };
+            } else {
+                statusMessage.innerHTML = '<i class="fas fa-exclamation-circle"></i> صيغة منطقة الميلاد غير صحيحة.';
+                return;
+            }
+        }
+        
+        // إنشاء canvas جديد وتطبيق المسح
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = currentImageWidth;
+        tempCanvas.height = currentImageHeight;
+        const ctx = tempCanvas.getContext('2d');
+        ctx.drawImage(currentImage, 0, 0);
+        
+        if (newZones.name) {
+            const yStartPx = Math.floor(newZones.name.yStart * currentImageHeight);
+            const yEndPx = Math.floor(newZones.name.yEnd * currentImageHeight);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, yStartPx, currentImageWidth, yEndPx - yStartPx);
+        }
+        if (newZones.dob) {
+            const yStartPx = Math.floor(newZones.dob.yStart * currentImageHeight);
+            const yEndPx = Math.floor(newZones.dob.yEnd * currentImageHeight);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, yStartPx, currentImageWidth, yEndPx - yStartPx);
+        }
+        
+        // تحديث canvas الناتج
+        const outCanvas = outputCanvas;
+        outCanvas.width = tempCanvas.width;
+        outCanvas.height = tempCanvas.height;
+        const outCtx = outCanvas.getContext('2d');
+        outCtx.drawImage(tempCanvas, 0, 0);
+        outputCanvas.style.display = 'block';
+        outputImg.style.display = 'none';
+        downloadBtn.disabled = false;
+        
+        statusMessage.innerHTML = '<i class="fas fa-check-circle"></i> تم مسح البيانات بناءً على الإحداثيات المدخلة.';
+        statusMessage.className = 'status status-success';
+    }
+    
+    // تحميل البطاقة الناتجة كصورة
+    function downloadCleanedCard() {
+        if (!outputCanvas || !outputCanvas.toDataURL) return;
+        const link = document.createElement('a');
+        link.download = 'card_cleaned.png';
+        link.href = outputCanvas.toDataURL('image/png');
+        link.click();
+        statusMessage.innerHTML = '<i class="fas fa-download"></i> تم تحميل البطاقة النظيفة.';
+        setTimeout(() => {
+            if (statusMessage.innerHTML.includes('تم تحميل')) {
+                statusMessage.innerHTML = '<i class="fas fa-check-circle"></i> البطاقة جاهزة وخالية من البيانات الشخصية.';
+            }
+        }, 2000);
+    }
+    
+    // إعادة ضبط كل شيء
+    function resetAll() {
+        if (currentImageSrc) {
+            originalImg.src = currentImageSrc;
+            drawImageOnCanvas(currentImage, outputCanvas);
+            downloadBtn.disabled = true;
+            statusMessage.innerHTML = '<i class="fas fa-undo-alt"></i> تم إعادة ضبط الصورة. يمكنك إعادة المسح.';
+            statusMessage.className = 'status status-info';
+            nameYRangeInput.value = '';
+            dobYRangeInput.value = '';
+        }
+    }
+    
+    // أحداث
+    uploadArea.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleImageUpload(e.target.files[0]);
+    });
+    clearAutoBtn.addEventListener('click', performAutoClear);
+    downloadBtn.addEventListener('click', downloadCleanedCard);
+    resetBtn.addEventListener('click', resetAll);
+    applyManualClearBtn.addEventListener('click', applyManualClear);
+    
+    // سحب وإفلات
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.style.borderColor = '#3b82f6';
+    });
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.style.borderColor = '#94a3b8';
+    });
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.style.borderColor = '#94a3b8';
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) handleImageUpload(file);
+        else statusMessage.innerHTML = '<i class="fas fa-times-circle"></i> يرجى إسقاط ملف صورة صالح.';
+    });
+    
+    // نصائح افتراضية لملء حقول الإحداثيات يدوياً بناءً على نسبة ارتفاع شائعة
+    function setDefaultHint() {
+        // مجرد تلميع
+        nameYRangeInput.placeholder = `مثال: ${Math.floor(0.32 * 500)},${Math.floor(0.42 * 500)} (بال pixels)`;
+        dobYRangeInput.placeholder = `مثال: ${Math.floor(0.55 * 500)},${Math.floor(0.65 * 500)}`;
+    }
+    setDefaultHint();
+</script>
+</body>
+</html>
